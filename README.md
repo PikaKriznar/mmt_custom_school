@@ -2,7 +2,7 @@
 
 Interaktivni energetski portal za **katerokoli šolo v Sloveniji**.
 
-**Odpri:** https://pikakriznar.github.io/energetski-utrip/
+**Odpri:** https://pikakriznar.github.io/mmt_custom_school/
 
 1. **Tvoja šola** – poišči šolo po imenu, kraju ali naslovu (seznam vseh šol iz OpenStreetMap).
 2. **Kaj ima šola** – označi opremo: sončna elektrarna, baterija, kuhinja, telovadnica, računalnica, interaktivne table, prenosniki, LED, toplotna črpalka, električni avtobus, polnilnice, vetrnica. Sproti vidiš letno porabo, ogljični odtis in račun.
