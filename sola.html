@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energetski utrip šole</title>
+  <meta name="description" content="Demo interaktivnega energetskega portala za šolsko avlo: sončna elektrarna, baterijski hranilnik in optimizacija porabe.">
+  <meta name="theme-color" content="#b9e4ff">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23c98500'/><path d='M18 4 9 18h6l-1 10 9-14h-6z' fill='%230d0d0d'/></svg>">
+  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="intro.css?v=1">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Energetski utrip šole</h1>
+      <p class="school-badge"><b id="badge-name">Šola</b><span id="badge-note">ocena iz obrisa in opreme</span><a id="badge-edit" href="index.html">Spremeni opremo</a><a href="index.html">Druga šola</a></p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Prikazi portala">
+      <button role="tab" id="tab-now" aria-controls="view-now" data-view="now" aria-selected="true">Stanje zdaj</button>
+      <button role="tab" id="tab-lab" aria-controls="view-lab" data-view="lab" aria-selected="false">Dodaj in preizkusi</button>
+      <button role="tab" id="tab-explore" aria-controls="view-explore" data-view="explore" aria-selected="false">Kako deluje?</button>
+    </nav>
+  </header>
+
+  <section class="kpis" aria-label="Ključni podatki" aria-live="off">
+    <div class="kpi"><span class="dot" style="background:var(--pv)"></span><span class="kpi-label">Sonce proizvaja</span><strong id="k-pv">–</strong></div>
+    <div class="kpi"><span class="dot" style="background:var(--load)"></span><span class="kpi-label">Šola porablja</span><strong id="k-load">–</strong></div>
+    <div class="kpi"><span class="dot" style="background:var(--bat)"></span><span class="kpi-label">Baterija je polna</span><strong id="k-soc">–</strong></div>
+    <div class="kpi"><span class="dot" style="background:var(--grid)"></span><span class="kpi-label" id="k-grid-label">Iz omrežja</span><strong id="k-grid">–</strong></div>
+  </section>
+
+  <main>
+    <div id="stage3d"><div id="tags"></div><p id="stage-error" hidden>3D modela ni bilo mogoče naložiti.</p></div>
+    <section id="view-now" class="view" role="tabpanel" aria-labelledby="tab-now">
+      <div class="stage" id="stage-free">
+        <div class="now-top">
+          <p class="own-pill"><strong id="share">–</strong><span>lastne energije</span></p>
+          <button id="hint" class="hint-pill"></button>
+          <div class="mode-bar">
+            <div class="seg" id="mode-seg" role="group" aria-label="Način delovanja"></div>
+          </div>
+        </div>
+        <div class="dock-wrap">
+          <div id="dock-graph"></div>
+          <div id="dock" role="group" aria-label="Naprave v izbranem delu šole"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-lab" class="view" role="tabpanel" aria-labelledby="tab-lab" hidden>
+      <div class="lab-stage">
+        <div class="lab-left">
+          <div class="card" id="lab-kpis"></div>
+          <div class="card" id="lab-effect"></div>
+          <div class="card lab-mission" id="lab-mission"></div>
+          <div class="card lab-sched">
+            <p id="lab-explain" aria-live="polite"></p>
+            <div class="sched-head"><h2>Čas polnjenja</h2><button id="lab-best" hidden>Predlagaj čas (približek)</button></div>
+            <div id="lab-timeline"></div>
+          </div>
+        </div>
+        <div class="lab-free" id="lab-free">
+          <div id="lab-model"></div>
+          <div class="lab-strip"><div class="seg" id="lab-weather"></div></div>
+        </div>
+        <aside class="card lab-right">
+          <h2>Povlecite na šolo</h2>
+          <div id="palette"></div>
+          <button id="lab-reset">Odstrani vse</button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-explore" class="view" role="tabpanel" aria-labelledby="tab-explore" hidden>
+      <div class="explore-grid">
+        <div class="card flow-card">
+          <div class="card-head"><h2>Dotaknite se dela sistema</h2></div>
+          <div id="flow-explore" class="flow"></div>
+        </div>
+        <div class="card explain-card">
+          <div class="chips" id="chips" role="group" aria-label="Izberi razlago"></div>
+          <div id="explain" aria-live="polite"></div>
+          <div class="presets">
+            <span>Poglej ob:</span>
+            <button data-time="30">7:30</button>
+            <button data-time="50">12:30</button>
+            <button data-time="64">16:00</button>
+            <button data-time="80">20:00</button>
+          </div>
+        </div>
+      </div>
+      <div class="graphs">
+        <div class="card">
+          <h2>Danes do te ure</h2>
+          <p class="sentence" id="sentence"></p>
+          <div class="rings" id="rings"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><h2>Od kod je prišla energija?</h2><div class="legend" id="legend-now"></div></div>
+          <div id="chart-now" class="chart"></div>
+          <p class="hint">Ploskve kažejo porabo po virih. Prostor pod rumeno črto nad njimi je neporabljeno sonce.</p>
+        </div>
+        <div class="card" id="part-card">
+          <div class="chips part-chips" id="part-chips" role="group" aria-label="Izberi del šole"></div>
+          <h2 id="part-name">–</h2>
+          <p class="part-value"><strong id="part-value">–</strong><span id="part-sub"></span></p>
+          <p class="part-text" id="part-text"></p>
+          <ul id="part-list" hidden></ul>
+          <p class="hint" id="part-note" hidden>Urniki naprav so simulirani.</p>
+        </div>
+        <div class="card">
+          <h3 id="part-chart-title"></h3>
+          <div id="part-chart" class="chart"></div>
+          <h3 id="part-bars-title"></h3>
+          <div id="part-bars" class="chart"></div>
+        </div>
+        <div class="card machines-card">
+          <h2>Naprave</h2>
+          <div id="machines"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-better" class="view" role="tabpanel" aria-labelledby="tab-better" hidden>
+      <div class="controls">
+        <div class="control"><span>Vreme</span><div class="seg" id="c-weather"></div></div>
+        <div class="control"><span>Baterija</span><div class="seg" id="c-cap"></div></div>
+        <div class="control"><span>Kuhinja</span><div class="seg" id="c-kitchen"></div></div>
+      </div>
+
+      <div class="card verdict">
+        <p id="verdict"></p>
+        <div class="table-wrap">
+          <table id="compare"></table>
+        </div>
+      </div>
+
+      <div class="legend legend-wide" id="legend-better"></div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h2>Osnovno delovanje</h2><p class="sub">Običajni urnik, baterija po preprostem pravilu</p></div><div id="chart-base" class="chart"></div></div>
+        <div class="card"><div class="card-head"><h2>Optimizirano (MILP)</h2><p class="sub" id="opt-sub"></p></div><div id="chart-opt" class="chart"></div></div>
+      </div>
+
+      <div class="two two-wide">
+        <div class="card">
+          <div class="card-head"><h2>Kuhinja: kdaj naj naprave delujejo?</h2>
+            <div class="legend">
+              <span><i class="sw sw-window"></i>Dovoljeni čas</span>
+              <span><i class="sw sw-usual"></i>Običajno</span>
+              <span><i class="sw sw-opt"></i>Predlog</span>
+            </div>
+          </div>
+          <div id="gantt"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Priporočila za današnji dan</h2></div>
+          <div id="recs"></div>
+        </div>
+      </div>
+
+      <div class="two two-wide">
+        <div class="card">
+          <div class="card-head"><h2>Kako velika baterija se splača?</h2><p class="sub">Samozadostnost pri izbranem vremenu</p>
+            <div class="legend"><span><i class="sw" style="background:var(--muted)"></i>Osnovno</span><span><i class="sw" style="background:var(--load)"></i>Optimizirano s prilagojeno kuhinjo</span></div>
+          </div>
+          <div id="caps" class="chart"></div>
+        </div>
+        <div class="card about">
+          <div class="card-head"><h2>Kako je nastal izračun?</h2></div>
+          <ol class="pipeline">
+            <li><b>Vhodni podatki</b> PV, poraba, kuhinja, vreme, baterija</li>
+            <li><b>Energetski modeli</b> proizvodnja in delovanje baterije</li>
+            <li><b>MILP</b> najcenejši izvedljivi razpored</li>
+            <li><b>Podatkovni vmesnik</b> vnaprej izračunana datoteka</li>
+            <li><b>Portal</b> stanje, primerjave, priporočila</li>
+          </ol>
+          <p id="assumptions"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="player" id="player">
+    <button id="play" aria-label="Ustavi potek dneva">❚❚</button>
+    <output id="clock">10:00</output>
+    <input id="scrub" type="range" min="0" max="95" step="1" value="40" aria-label="Čas dneva">
+  </footer>
+  <div id="tip" role="status" hidden></div>
+
+  <div id="boot"><div class="card intro-card loading"><h2 class="intro-h">Nalagam šolo …</h2><div class="load-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="sub" id="boot-state">Iščem obrise stavb …</p></div></div>
+  <script src="data.js?v=1"></script>
+  <script src="icons.js?v=1"></script>
+  <script src="osm.js?v=1"></script>
+  <script src="equip.js?v=1"></script>
+  <script src="layout.js?v=1"></script>
+  <script src="school.js?v=1"></script>
+  <script src="boot.js?v=1"></script>
+</body>
+</html>

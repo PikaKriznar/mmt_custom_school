@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energetski utrip šole</title>
+  <meta name="description" content="Izberi svojo šolo, označi njeno opremo in poglej njeno porabo elektrike v 3D.">
+  <meta name="theme-color" content="#b9e4ff">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23c98500'/><path d='M18 4 9 18h6l-1 10 9-14h-6z' fill='%230d0d0d'/></svg>">
+  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="intro.css?v=1">
+</head>
+<body class="intro">
+  <header class="intro-top">
+    <h1>Energetski utrip šole</h1>
+    <ol class="stepper" aria-label="Koraki">
+      <li data-step="1" aria-current="step"><b>1</b><span>Tvoja šola</span></li>
+      <li data-step="2"><b>2</b><span>Kaj ima šola</span></li>
+      <li data-step="3"><b>3</b><span>Gradimo šolo</span></li>
+    </ol>
+  </header>
+
+  <main class="intro-main">
+    <section id="step-1" class="intro-step">
+      <div class="card intro-card">
+        <p class="eyebrow">Korak 1 od 3</p>
+        <h2 class="intro-h">Katera je tvoja šola?</h2>
+        <p class="sub">Začni tipkati ime šole ali kraj. Poiskali bomo resnične stavbe tvoje šole.</p>
+        <form id="search" class="intro-search" autocomplete="off">
+          <input id="q" name="q" placeholder="npr. OŠ Matije Čopa Kranj" aria-label="Ime šole, kraj ali naslov" aria-describedby="index-state" autofocus>
+          <button class="btn-dark">Poišči</button>
+        </form>
+        <p class="sub" id="index-state">Nalagam seznam šol …</p>
+        <div id="hits" class="intro-hits" aria-live="polite"></div>
+        <div class="intro-examples"><span class="sub">Na primer:</span> <button type="button" class="chip" data-example="OŠ Matije Čopa Kranj">OŠ Matije Čopa Kranj</button></div>
+      </div>
+    </section>
+
+    <section id="step-2" class="intro-step" hidden>
+      <div class="intro-two">
+        <div class="card intro-card">
+          <p class="eyebrow">Korak 2 od 3</p>
+          <h2 class="intro-h">Kaj ima <span id="school-name">šola</span>?</h2>
+          <p class="sub">Označi, kaj šola že ima. Vse to porablja ali proizvaja elektriko. Številke lahko popraviš.</p>
+          <div id="equip" class="equip-grid"></div>
+          <div class="intro-actions">
+            <button type="button" id="back-1" class="btn-light">← Druga šola</button>
+            <button type="button" id="build" class="btn-dark btn-big">Ustvari šolo →</button>
+          </div>
+        </div>
+        <aside class="card intro-card foot">
+          <h2>Letni odtis šole</h2>
+          <p class="sub" id="foot-state">Iščem stavbe šole …</p>
+          <div id="foot"></div>
+          <p class="hint">Ocena iz površine stavb (OpenStreetMap) in označene opreme. Elektrika iz omrežja: 0,194 kg CO₂ na kWh (povprečje Slovenije 2025).</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="step-3" class="intro-step" hidden>
+      <div class="card intro-card loading">
+        <p class="eyebrow">Korak 3 od 3</p>
+        <h2 class="intro-h">Gradimo <span id="school-name-3">šolo</span> …</h2>
+        <div class="load-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="load-bar"><i id="load-bar"></i></div>
+        <ol id="load-steps" class="load-steps"></ol>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js?v=1"></script>
+  <script src="icons.js?v=1"></script>
+  <script src="osm.js?v=1"></script>
+  <script src="equip.js?v=1"></script>
+  <script src="layout.js?v=1"></script>
+  <script src="school.js?v=1"></script>
+  <script src="intro.js?v=1"></script>
+</body>
+</html>

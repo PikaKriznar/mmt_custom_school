@@ -1,0 +1,37 @@
+name: Podatki o šolah (OpenStreetMap)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"   # vsak ponedeljek ob 3:17 UTC
+  push:
+    branches: [main]
+    paths: [tools/build_schools.py, .github/workflows/schools-data.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: schools-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prenesi šole in stavbe
+        run: python3 tools/build_schools.py
+      - name: Shrani v repozitorij
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Ni sprememb."; exit 0; fi
+          git commit -m "Update school list and building outlines from OpenStreetMap"
+          git pull --rebase origin main
+          git push
