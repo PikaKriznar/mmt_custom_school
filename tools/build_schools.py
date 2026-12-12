@@ -137,54 +137,54 @@ def main():
                   f, ensure_ascii=False, separators=(",", ":"))
     print(f"   {len(index)} šol")
 
-    print("2/3 stavbe v šolskih območjih …")
-    res = overpass(f"[out:json][timeout:900][maxsize:2000000000];{AREA}"
-                   "(way[\"amenity\"=\"school\"](area.si);relation[\"amenity\"=\"school\"](area.si);)->.s;"
-                   ".s map_to_area->.a;"
-                   "(way[\"building\"](area.a);relation[\"building\"](area.a);"
-                   "way[\"building:part\"](area.a);relation[\"building:part\"](area.a););out tags geom;")
-    blds = [slim(e) for e in res["elements"]]
-    areas = [e for e in schools if e["type"] in ("way", "relation")]
-    boxes = []
-    for e in areas:
-        rings = outer_rings(e)
-        if not rings:
-            continue
-        pts = [p for r in rings for p in r]
-        boxes.append((e, rings, min(p["lat"] for p in pts), max(p["lat"] for p in pts), min(p["lon"] for p in pts), max(p["lon"] for p in pts)))
-    per = {id(e): [] for e, *_ in boxes}
-    for b in blds:
-        c = centre(b)
-        if not c:
-            continue
-        for e, rings, la0, la1, lo0, lo1 in boxes:
-            if la0 <= c[0] <= la1 and lo0 <= c[1] <= lo1 and any(inside(c[1], c[0], r) for r in rings):
-                per[id(e)].append(b)
+    print("2/3 stavbe po šolah (v manjših paketih) …")
     written = 0
-    for e, *_ in boxes:
-        els = [e] + per[id(e)]
-        if e.get("tags", {}).get("building") or per[id(e)]:
-            with open(os.path.join(OUT, "buildings", f"{e['type'][0]}{e['id']}.json"), "w", encoding="utf-8") as f:
-                json.dump({"elements": els}, f, ensure_ascii=False, separators=(",", ":"))
-            written += 1
-    print(f"   {written} šol z obrisi")
-
-    print("3/3 stavbe okoli šol, vrisanih kot točka …")
-    res = overpass(f"[out:json][timeout:900];{AREA}node[\"amenity\"=\"school\"](area.si)->.n;"
-                   "(way(around.n:250)[\"building\"];way(around.n:250)[\"building:part\"];"
-                   "way(around.n:300)[\"amenity\"=\"school\"];);out tags geom;")
-    near = [slim(e) for e in res["elements"]]
-    cents = [(b, centre(b)) for b in near]
-    for e in schools:
-        if e["type"] != "node":
+    BATCH = 25
+    for start in range(0, len(schools), BATCH):
+        chunk = schools[start:start + BATCH]
+        parts, boxes = [], []
+        for e in chunk:
+            if e["type"] == "node":
+                lat, lon, rings = e["lat"], e["lon"], []
+                pad_lat, pad_lon = 0.0024, 0.0034  # ~260 m
+                bb = (lat - pad_lat, lon - pad_lon, lat + pad_lat, lon + pad_lon)
+            else:
+                rings = outer_rings(e)
+                pts = [p for r in rings for p in r]
+                if not pts:
+                    continue
+                bb = (min(p["lat"] for p in pts) - 0.0003, min(p["lon"] for p in pts) - 0.0004,
+                      max(p["lat"] for p in pts) + 0.0003, max(p["lon"] for p in pts) + 0.0004)
+            boxes.append((e, rings, bb))
+            box = ",".join(f"{v:.6f}" for v in bb)
+            parts.append(f'way["building"]({box});relation["building"]({box});way["building:part"]({box});')
+            if e["type"] == "node":
+                parts.append(f'way["amenity"="school"]({box});')
+        if not parts:
             continue
-        kx = math.cos(math.radians(e["lat"])) * 111320
-        els = [b for b, c in cents if c and math.hypot((c[1] - e["lon"]) * kx, (c[0] - e["lat"]) * 110540) < 260]
-        if els:
-            with open(os.path.join(OUT, "buildings", f"n{e['id']}.json"), "w", encoding="utf-8") as f:
-                json.dump({"elements": els}, f, ensure_ascii=False, separators=(",", ":"))
-            written += 1
-    print(f"   skupaj {written} datotek")
+        try:
+            res = overpass("[out:json][timeout:180];(" + "".join(parts) + ");out tags geom;", timeout=240)
+        except Exception as err:  # noqa: BLE001 - ta paket preskočimo, portal ga naloži sproti
+            print(f"   paket {start // BATCH + 1}: {err}", file=sys.stderr)
+            continue
+        els = [slim(x) for x in res["elements"]]
+        cents = [(x, centre(x)) for x in els]
+        for e, rings, bb in boxes:
+            if e["type"] == "node":
+                kx = math.cos(math.radians(e["lat"])) * 111320
+                mine = [x for x, c in cents if c and math.hypot((c[1] - e["lon"]) * kx, (c[0] - e["lat"]) * 110540) < 260]
+            else:
+                mine = [x for x, c in cents if c and x.get("id") != e["id"] and any(inside(c[1], c[0], r) for r in rings)]
+                if not mine and not e.get("tags", {}).get("building"):
+                    continue
+                mine = [e] + mine
+            if mine:
+                with open(os.path.join(OUT, "buildings", f"{e['type'][0]}{e['id']}.json"), "w", encoding="utf-8") as f:
+                    json.dump({"elements": mine}, f, ensure_ascii=False, separators=(",", ":"))
+                written += 1
+        print(f"   {min(start + BATCH, len(schools))}/{len(schools)} šol, {written} datotek")
+        time.sleep(2)
+    print(f"3/3 skupaj {written} šol z obrisi")
 
 
 if __name__ == "__main__":
